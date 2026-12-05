@@ -1,0 +1,1389 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CTE Physical Cybersecurity Escape Room — Live Command Dashboard</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome for crisp Smartboard icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans h-screen w-screen overflow-hidden flex flex-col select-none">
+
+    <!-- LIVE PROGRESS / 15-MIN ALERT TOAST BANNER -->
+    <div id="alert-toast-banner" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-2xl bg-slate-900 border-2 border-cyan-400 shadow-2xl rounded-2xl px-5 py-3.5 transition-all">
+        <div class="flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+                <div id="alert-toast-icon-box" class="bg-cyan-500/20 text-cyan-300 p-2.5 rounded-xl border border-cyan-400/40 shrink-0">
+                    <i id="alert-toast-icon" class="fa-solid fa-bell text-xl"></i>
+                </div>
+                <div>
+                    <div id="alert-toast-badge" class="text-[10px] font-extrabold uppercase tracking-widest text-cyan-400">
+                        LIVE SQUAD UPDATE
+                    </div>
+                    <div id="alert-toast-title" class="text-sm md:text-base font-black text-white leading-tight">
+                        Team Alpha solved Clue 1!
+                    </div>
+                    <div id="alert-toast-sub" class="text-xs text-slate-300 mt-0.5">
+                        Squad Progress: 1 / 9 Mitigations Verified
+                    </div>
+                </div>
+            </div>
+            <button onclick="dismissAlertToast()" class="text-slate-400 hover:text-white p-1.5 rounded-lg cursor-pointer">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- SPOT AUDIT ALERT BANNER (Hidden by default) -->
+    <div id="spot-audit-banner" class="hidden fixed inset-x-0 top-0 z-50 bg-red-600 border-b-4 border-amber-400 shadow-2xl px-6 py-4 transition-all">
+        <div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
+            <div class="flex items-center gap-4">
+                <div class="bg-slate-950 text-amber-400 p-3 rounded-xl animate-bounce">
+                    <i class="fa-solid fa-triangle-exclamation text-2xl"></i>
+                </div>
+                <div>
+                    <div class="text-xs font-extrabold uppercase tracking-widest text-amber-200">Surprise Facilitator Injection — 60-Second Rapid Check</div>
+                    <div id="spot-audit-text" class="text-lg md:text-2xl font-black text-white tracking-tight">
+                        SPOT AUDIT ALERT: Main power cut! Teams have 60 seconds to explain fail-secure containment!
+                    </div>
+                </div>
+            </div>
+            <div class="flex items-center gap-3 shrink-0">
+                <div id="spot-audit-timer" class="font-mono text-2xl font-extrabold bg-slate-950/60 text-amber-300 px-4 py-2 rounded-xl border border-amber-400/50">
+                    01:00
+                </div>
+                <button onclick="dismissSpotAudit()" class="bg-slate-950 hover:bg-slate-800 text-white font-bold px-4 py-2.5 rounded-xl border border-slate-700 transition cursor-pointer">
+                    <i class="fa-solid fa-xmark mr-1"></i> Dismiss
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOP COMMAND HEADER & COUNTDOWN TIMER -->
+    <header class="bg-slate-900/90 border-b border-slate-800 px-5 py-3 shrink-0 shadow-lg">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <!-- Branding & Title -->
+            <div class="flex items-center gap-3">
+                <div class="bg-cyan-500/15 border border-cyan-500/40 text-cyan-400 p-2.5 rounded-2xl shadow-inner">
+                    <i class="fa-solid fa-shield-halved text-2xl"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider bg-cyan-500/20 text-cyan-300 rounded-md border border-cyan-500/30">
+                            Cyber.org Activity 2.3 • AP Cybersecurity
+                        </span>
+                        <span class="hidden xl:inline-block px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-slate-800 text-slate-400 rounded-md">
+                            Physical Vulnerability Simulation
+                        </span>
+                    </div>
+                    <h1 class="text-base md:text-xl font-black tracking-tight text-white mt-0.5">
+                        CTE CYBERSECURITY ESCAPE ROOM — <span class="text-cyan-400">COMMAND DASHBOARD</span>
+                    </h1>
+                </div>
+            </div>
+
+            <!-- Team Focus Selector & Cloud Sync Pill -->
+            <div class="flex items-center gap-2 bg-slate-950 border border-slate-800 px-3 py-1.5 rounded-2xl">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 hidden sm:inline">
+                    <i class="fa-solid fa-desktop text-cyan-400 mr-1"></i> View:
+                </span>
+                <select id="team-view-select" onchange="setFocusedTeam(this.value)" class="bg-slate-900 border border-slate-700 text-white text-xs font-extrabold rounded-xl px-2.5 py-1.5 focus:outline-none focus:border-cyan-400 cursor-pointer">
+                    <option value="all">All Squads (Overview)</option>
+                </select>
+                <button id="cloud-status-pill" onclick="openCloudSyncModal()" class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-extrabold text-slate-400 flex items-center gap-1.5 transition cursor-pointer" title="Configure Multi-Device Cloud Sync">
+                    <span id="cloud-status-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+                    <span id="cloud-status-label" class="hidden md:inline">Local Only</span>
+                </button>
+            </div>
+
+            <!-- Countdown Timer & Controls -->
+            <div class="flex items-center gap-2 bg-slate-950 border border-slate-800 px-3 py-1.5 rounded-2xl">
+                <div id="timer-display" class="font-mono text-2xl md:text-3xl font-black text-cyan-400 tracking-wider px-2">
+                    60:00
+                </div>
+                <div class="flex items-center gap-1">
+                    <button id="btn-start" onclick="startTimer()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold rounded-xl transition cursor-pointer">
+                        <i class="fa-solid fa-play mr-1"></i> Start
+                    </button>
+                    <button id="btn-pause" onclick="pauseTimer()" class="hidden px-3 py-1.5 bg-amber-600 hover:bg-amber-500 text-white text-xs font-extrabold rounded-xl transition cursor-pointer">
+                        <i class="fa-solid fa-pause mr-1"></i> Pause
+                    </button>
+                    <button onclick="resetTimer()" class="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl transition cursor-pointer" title="Reset Timer">
+                        <i class="fa-solid fa-rotate-left text-xs"></i>
+                    </button>
+                </div>
+                <div class="hidden xl:flex items-center gap-1 border-l border-slate-800 pl-2">
+                    <button onclick="setTimerPreset(30)" class="px-2 py-1 text-[11px] font-mono font-bold bg-slate-900 hover:bg-slate-800 text-slate-300 rounded-lg border border-slate-700 cursor-pointer">30m</button>
+                    <button onclick="setTimerPreset(45)" class="px-2 py-1 text-[11px] font-mono font-bold bg-slate-900 hover:bg-slate-800 text-slate-300 rounded-lg border border-slate-700 cursor-pointer">45m</button>
+                    <button onclick="setTimerPreset(60)" class="px-2 py-1 text-[11px] font-mono font-bold bg-slate-900 hover:bg-slate-800 text-cyan-300 rounded-lg border border-cyan-500/40 cursor-pointer">60m</button>
+                    <input id="custom-mins-input" type="number" min="1" max="180" value="60" class="w-12 bg-slate-900 border border-slate-700 rounded-lg px-1.5 py-1 text-[11px] font-mono text-white text-center">
+                    <button onclick="applyCustomMinutes()" class="px-2 py-1 text-[10px] font-extrabold bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg cursor-pointer">SET</button>
+                </div>
+                <button id="btn-sound" onclick="toggleSound()" class="p-1.5 text-cyan-400 hover:bg-slate-800 rounded-xl transition cursor-pointer" title="Toggle Audio Alerts">
+                    <i id="sound-icon" class="fa-solid fa-volume-high text-sm"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- TABLE COLUMN HEADERS (Desktop / Smartboard) -->
+    <div class="hidden lg:grid lg:grid-cols-12 gap-3 px-6 py-2 bg-slate-900/50 border-b border-slate-800/80 text-[11px] font-extrabold uppercase tracking-wider text-slate-400 shrink-0">
+        <div class="lg:col-span-3">CTE Squad & Pathways</div>
+        <div class="lg:col-span-2 text-center text-cyan-400">Mission 1: Perimeter & Utility</div>
+        <div class="lg:col-span-2 text-center text-purple-400">Mission 2: Operational & Data</div>
+        <div class="lg:col-span-2 text-center text-amber-400">Mission 3: Surveillance & Forensics</div>
+        <div class="lg:col-span-1 text-center">Verified</div>
+        <div class="lg:col-span-2 text-center">Escape Status</div>
+    </div>
+
+    <!-- MAIN TEAM PROGRESS MATRIX -->
+    <main id="teams-container" class="flex-1 overflow-y-auto px-4 md:px-6 py-3 space-y-2.5">
+        <!-- Populated dynamically by renderTeams() -->
+    </main>
+
+    <!-- BOTTOM FACILITATOR CONTROL BAR -->
+    <footer class="bg-slate-900 border-t border-slate-800 px-5 py-2.5 shrink-0 flex flex-wrap items-center justify-between gap-3">
+        <!-- Legend -->
+        <div class="flex items-center gap-4 text-xs font-bold text-slate-400">
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-slate-950 border border-slate-700 inline-block"></span> Pending</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-500/30 border border-amber-400 inline-block"></span> Auditing</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-500/30 border border-emerald-400 inline-block"></span> Mitigated</span>
+            <span class="hidden md:inline text-slate-500">| Tap any clue badge (C1–C3) to cycle status</span>
+        </div>
+
+        <!-- Facilitator Action Buttons -->
+        <div class="flex flex-wrap items-center gap-2">
+            <button onclick="openCloudSyncModal()" class="px-3.5 py-2 bg-indigo-600/20 hover:bg-indigo-600 text-indigo-300 hover:text-white border border-indigo-500/50 font-extrabold text-xs rounded-xl transition flex items-center gap-1.5 cursor-pointer">
+                <i class="fa-solid fa-cloud-arrow-up"></i> Cloud Sync
+            </button>
+            <button onclick="triggerSpotAudit()" class="px-3.5 py-2 bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/50 font-extrabold text-xs rounded-xl transition flex items-center gap-1.5 cursor-pointer">
+                <i class="fa-solid fa-bolt"></i> Spot Audit Alert
+            </button>
+            <button onclick="toggleClueDrawer()" class="px-3.5 py-2 bg-cyan-600/20 hover:bg-cyan-600 text-cyan-300 hover:text-white border border-cyan-500/50 font-extrabold text-xs rounded-xl transition flex items-center gap-1.5 cursor-pointer">
+                <i class="fa-solid fa-book-open"></i> Facilitator Guide & Red Herring Log
+            </button>
+            <button onclick="addNewTeam()" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs rounded-xl border border-slate-700 transition cursor-pointer">
+                <i class="fa-solid fa-plus mr-1"></i> Squad
+            </button>
+            <button onclick="openResetModal()" class="px-3 py-2 bg-slate-800 hover:bg-red-950 text-slate-400 hover:text-red-300 font-bold text-xs rounded-xl border border-slate-700 transition cursor-pointer" title="Reset All Squads">
+                <i class="fa-solid fa-arrows-rotate"></i>
+            </button>
+        </div>
+    </footer>
+
+    <!-- SLIDE-OUT FACILITATOR CLUE REFERENCE & RED HERRING LOG DRAWER -->
+    <div id="clue-drawer-backdrop" onclick="toggleClueDrawer()" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-40"></div>
+    <aside id="clue-drawer" class="fixed top-0 right-0 h-full w-full max-w-xl bg-slate-900 border-l border-slate-700 shadow-2xl z-50 transform translate-x-full transition-transform duration-300 flex flex-col">
+        <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+            <div>
+                <h3 class="text-lg font-black text-white">Facilitator Clue Reference & Logs</h3>
+                <p class="text-xs text-slate-400">Expected Layered Mitigations & Covert Red Herring Tracker</p>
+            </div>
+            <button onclick="toggleClueDrawer()" class="p-2 text-slate-400 hover:text-white rounded-xl bg-slate-800 cursor-pointer">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+        <!-- Drawer Tabs -->
+        <div class="flex items-center gap-1 px-5 pt-3 border-b border-slate-800 bg-slate-950/40">
+            <button id="tab-m1" onclick="selectDrawerTab(0)" class="px-4 py-2 text-xs font-extrabold rounded-t-xl border-t border-x border-slate-700 bg-slate-800 text-cyan-400 cursor-pointer">Mission 1</button>
+            <button id="tab-m2" onclick="selectDrawerTab(1)" class="px-4 py-2 text-xs font-extrabold rounded-t-xl border-t border-x border-transparent text-slate-400 hover:text-slate-200 cursor-pointer">Mission 2</button>
+            <button id="tab-m3" onclick="selectDrawerTab(2)" class="px-4 py-2 text-xs font-extrabold rounded-t-xl border-t border-x border-transparent text-slate-400 hover:text-slate-200 cursor-pointer">Mission 3</button>
+            <button id="tab-m4" onclick="selectDrawerTab(3)" class="px-4 py-2 text-xs font-extrabold rounded-t-xl border-t border-x border-transparent text-rose-400/80 hover:text-rose-300 ml-auto cursor-pointer">
+                <i class="fa-solid fa-user-secret mr-1"></i> Red Herring Log
+            </button>
+        </div>
+        <div id="drawer-content" class="flex-1 overflow-y-auto p-5 space-y-3">
+            <!-- Populated dynamically -->
+        </div>
+    </aside>
+
+    <!-- CUSTOM EDIT SQUAD MODAL -->
+    <div id="edit-modal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <h3 class="text-xl font-black text-white mb-4">Edit CTE Squad Details</h3>
+            <div class="space-y-4 mb-6">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Squad Name</label>
+                    <input id="edit-team-name" type="text" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white font-bold focus:outline-none focus:border-cyan-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Assigned CTE Pathways</label>
+                    <input id="edit-team-shops" type="text" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white text-sm focus:outline-none focus:border-cyan-500">
+                </div>
+            </div>
+            <div class="flex justify-between items-center">
+                <button id="btn-delete-team" onclick="deleteCurrentEditTeam()" class="px-3.5 py-2 bg-red-950 hover:bg-red-900 text-red-300 border border-red-800 text-xs font-bold rounded-xl cursor-pointer">
+                    Delete Squad
+                </button>
+                <div class="flex gap-2">
+                    <button onclick="closeEditModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold rounded-xl cursor-pointer">
+                        Cancel
+                    </button>
+                    <button onclick="saveTeamEdit()" class="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 text-white font-extrabold rounded-xl cursor-pointer">
+                        Save Changes
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- RESET CONFIRMATION MODAL -->
+    <div id="reset-modal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <h3 class="text-xl font-black text-white mb-2">Reset Entire Escape Room Board?</h3>
+            <p class="text-sm text-slate-400 mb-6">This will reset all squad clue progress, Red Herring penetration logs, and the countdown timer back to default.</p>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeResetModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold rounded-xl cursor-pointer">Cancel</button>
+                <button onclick="confirmResetAll()" class="px-4 py-2 bg-red-600 hover:bg-red-500 text-white font-extrabold rounded-xl cursor-pointer">Reset Everything</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CLOUD SYNC CONFIGURATION MODAL -->
+    <div id="cloud-sync-modal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-3">
+                    <div class="p-2.5 bg-indigo-500/20 text-indigo-400 rounded-xl border border-indigo-500/30">
+                        <i class="fa-solid fa-cloud-arrow-up text-xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-black text-white">Multi-Device Live Cloud Sync</h3>
+                        <p class="text-xs text-slate-400">Sync clue progress & Red Herring logs across Smartboard, Chromebooks & Staff phones</p>
+                    </div>
+                </div>
+                <button onclick="closeCloudSyncModal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg cursor-pointer">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div class="space-y-4 my-5">
+                <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3.5 text-xs text-slate-300 space-y-1.5">
+                    <div class="font-extrabold text-indigo-300 uppercase tracking-wider">Quick Setup (Firebase Realtime Database — Free):</div>
+                    <ol class="list-decimal list-inside space-y-1 text-slate-400">
+                        <li>Open <span class="text-slate-200 font-mono">console.firebase.google.com</span> &rarr; Create Project &rarr; <strong>Realtime Database</strong> (Test Mode).</li>
+                        <li>Paste your Database URL below (e.g., <span class="text-cyan-400 font-mono">https://my-room-default-rtdb.firebaseio.com</span>).</li>
+                        <li>Share the same Room Code with students and staff to sync automatically every 2.5 seconds.</li>
+                    </ol>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Firebase Realtime DB URL (or JSON Endpoint)</label>
+                    <input id="cloud-url-input" type="url" placeholder="https://cte-escape-room-default-rtdb.firebaseio.com" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white font-mono text-xs focus:outline-none focus:border-indigo-400">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Session Room Code</label>
+                        <input id="cloud-room-input" type="text" placeholder="CTE-CYBER-2026" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-white font-mono text-xs uppercase focus:outline-none focus:border-indigo-400">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Sync Status</label>
+                        <div id="cloud-modal-status" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs font-mono font-bold text-slate-400 truncate">
+                            Disconnected (Local)
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap justify-between items-center gap-2 pt-2 border-t border-slate-800">
+                <button onclick="disconnectCloudSync()" class="px-3.5 py-2 bg-slate-800 hover:bg-red-950 text-slate-300 hover:text-red-300 border border-slate-700 text-xs font-bold rounded-xl cursor-pointer">
+                    Disconnect
+                </button>
+                <div class="flex gap-2">
+                    <button onclick="forceCloudPush()" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 text-xs font-extrabold rounded-xl cursor-pointer" title="Push this device's board to the cloud now">
+                        <i class="fa-solid fa-upload mr-1"></i> Push Now
+                    </button>
+                    <button onclick="saveCloudSyncSettings()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold rounded-xl cursor-pointer">
+                        Connect & Sync
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FIREBASE SDK v13.4.0 INITIALIZATION & ANALYTICS -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+        import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-analytics.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDqnyB_CeOXGHzxfRwjRNT212Sry7IJfZg",
+            authDomain: "cte-escape-room.firebaseapp.com",
+            databaseURL: "https://cte-escape-room-default-rtdb.firebaseio.com",
+            projectId: "cte-escape-room",
+            storageBucket: "cte-escape-room.firebasestorage.app",
+            messagingSenderId: "1030473140018",
+            appId: "1:1030473140018:web:8bcdce131cd6fe0128792b",
+            measurementId: "G-HJ995MFXTE"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const analytics = getAnalytics(app);
+        window.firebaseApp = app;
+        window.firebaseAnalytics = analytics;
+        window.DEFAULT_FIREBASE_DB_URL = firebaseConfig.databaseURL;
+    </script>
+
+    <script>
+        /* ==========================================================================
+           STATE MANAGEMENT & CONFIGURATION
+           ========================================================================== */
+        const DEFAULT_TEAMS = [
+            {
+                id: 'team-1',
+                name: 'Team Alpha',
+                shops: 'Construction & Trades: Carpentry, Welding, Electrical, Plumbing',
+                clues: [0, 0, 0, 0, 0, 0, 0, 0, 0],
+                escapedAt: null
+            },
+            {
+                id: 'team-2',
+                name: 'Team Bravo',
+                shops: 'Health & Culinary: Health Related Tech, Culinary Arts',
+                clues: [0, 0, 0, 0, 0, 0, 0, 0, 0],
+                escapedAt: null
+            },
+            {
+                id: 'team-3',
+                name: 'Team Charlie',
+                shops: 'Media & Marketing: Sports Marketing, Commercial Art, Film & Video',
+                clues: [0, 0, 0, 0, 0, 0, 0, 0, 0],
+                escapedAt: null
+            },
+            {
+                id: 'team-4',
+                name: 'Team Delta',
+                shops: 'Auto & Justice: Automotive Tech, Criminal Justice & Police Science',
+                clues: [0, 0, 0, 0, 0, 0, 0, 0, 0],
+                escapedAt: null
+            }
+        ];
+
+        const CLUE_REFERENCE_DATA = [
+            {
+                missionTitle: 'Mission 1: Operation Perimeter Breach (Access Control & Hardening)',
+                cteFocus: 'Carpentry, Welding, Electrical, Plumbing',
+                clues: [
+                    {
+                        code: 'M1 - CLUE 1',
+                        title: 'The Loading Bay & Exterior Perimeter',
+                        prompt: 'Unauthorized vehicle approached shop bay doors after hours; exterior door found propped open with a wedge.',
+                        mitigation: 'Deterrent vs. Preventive Controls: Install crash-rated steel bollards (Welding) to stop vehicle ramming, magnetic door-prop alarms, and self-closing hydraulic hinges.'
+                    },
+                    {
+                        code: 'M1 - CLUE 2',
+                        title: 'Utility & Structural Ingress',
+                        prompt: 'Intruder seeks unmonitored pathway via drop ceilings, exposed conduit, or unlocked electrical/plumbing risers.',
+                        mitigation: 'Structural Hardening: Add tamper-proof latch guards/strike plates (Carpentry), lock breaker panels & UPS backups (Electrical), and secure pipe chases/riser doors (Plumbing).'
+                    },
+                    {
+                        code: 'M1 - CLUE 3',
+                        title: 'The Server Vault Lockout',
+                        prompt: 'Attacker reached the inner network closet using a cloned RFID proximity badge found near a workstation.',
+                        mitigation: 'Multi-Factor Physical Access & Fail-Secure Locks: Combine RFID badge + PIN/biometric verification, RFID-blocking sleeves, and fail-secure electric strikes on server rooms.'
+                    }
+                ]
+            },
+            {
+                missionTitle: 'Mission 2: The Insider & Shoulder-Surfing Sweep (Operational & Data)',
+                cteFocus: 'Health Related Tech, Culinary Arts, Sports Marketing, Commercial Art & Design',
+                clues: [
+                    {
+                        code: 'M2 - CLUE 1',
+                        title: 'Clean-Desk & Dumpster Audit',
+                        prompt: 'Mock student health records, vendor invoices, and sticky-note passwords found in public recycling bins and unlocked desks.',
+                        mitigation: 'Administrative & Disposal Controls: Calculate Risk = Likelihood × Impact. Enforce Clean-Desk Policy, locked filing cabinets, and cross-cut shredding for PHI/PII (Health Tech).'
+                    },
+                    {
+                        code: 'M2 - CLUE 2',
+                        title: 'Line-of-Sight & Port Exposure',
+                        prompt: 'Hallway visitors can view POS PIN entries and EHR screens; public kiosks have exposed USB ports.',
+                        mitigation: 'Workstation Safeguards: Install polarized monitor privacy filters, PIN shields on POS terminals (Culinary/Sports Marketing), and physical USB port blockers.'
+                    },
+                    {
+                        code: 'M2 - CLUE 3',
+                        title: 'Credential & Signage Override',
+                        prompt: 'Unescorted visitors blend into high-traffic labs due to ambiguous signage and non-expiring badges.',
+                        mitigation: 'Visual Zoning & Escort Policy: Design high-contrast bilingual warning signage (Commercial Art), color-coded expiring visitor badges, and mandatory escort protocols.'
+                    }
+                ]
+            },
+            {
+                missionTitle: 'Mission 3: Blind Spot & Chain-of-Custody Lockdown (Surveillance & Endpoints)',
+                cteFocus: 'Film & Video Production, Criminal Justice & Police Science, Automotive Tech',
+                clues: [
+                    {
+                        code: 'M3 - CLUE 1',
+                        title: 'Corridor Sightline Challenge',
+                        prompt: 'Intruder navigated the CTE hallway without being recorded by exploiting camera angles and poor lighting.',
+                        mitigation: 'CPTED & Camera Geometry: Map FOV cones (90° wide vs. 30° facial recognition) to eliminate dead zones (Film & Video), add motion-activated LED lighting, and restrict motion sensors to low-traffic zones.'
+                    },
+                    {
+                        code: 'M3 - CLUE 2',
+                        title: 'Shop Endpoint Tampering',
+                        prompt: 'Logs show a shop door held open 42 seconds, followed by tampering with diagnostic tablets and vehicle OBD-II ports.',
+                        mitigation: 'Log Correlation & Endpoint Locks: Pair door-open duration sensors with badge logs; install physical OBD-II port locks, RF-shielded Faraday key-fob boxes (Automotive), and cable tethers.'
+                    },
+                    {
+                        code: 'M3 - CLUE 3',
+                        title: 'Evidence Locker Extraction',
+                        prompt: 'Rogue hardware implant found plugged into a terminal; improper handling risks breaking admissibility.',
+                        mitigation: 'Chain of Custody & Biometrics: Photograph in place, bag with anti-static tamper seals, log timestamps/hashes, and secure inside a biometric-logged evidence locker (Criminal Justice).'
+                    }
+                ]
+            }
+        ];
+
+        const SPOT_AUDIT_SCENARIOS = [
+            "Spot Check: Verify RFID/Badge tailgating control & door-prop alarm integrity!",
+            "Spot Check: Main facility power cut! Explain fail-secure vs. fail-safe lock containment!",
+            "Spot Check: Inspect workstation sightlines for shoulder-surfing & exposed USB/OBD-II ports!",
+            "Spot Check: Badge log shows Door 3 held open 42 seconds at 02:14 AM! Identify the piggybacking mitigation!",
+            "Spot Check: Verify chain-of-custody seals & Faraday shielding on seized mobile/diagnostic endpoints!"
+        ];
+
+        let teams = JSON.parse(localStorage.getItem('cte_escape_teams')) || JSON.parse(JSON.stringify(DEFAULT_TEAMS));
+        let defaultDurationSeconds = 60 * 60;
+        let remainingSeconds = defaultDurationSeconds;
+        let timerInterval = null;
+        let isRunning = false;
+        let soundEnabled = true;
+        let fiveMinWarned = false;
+        let spotAuditInterval = null;
+        let editingTeamId = null;
+        let focusedTeamId = localStorage.getItem('cte_focused_team_id') || 'all';
+        let elapsedActiveSeconds = 0;
+        let lastIntervalMilestone = 0;
+        let toastTimeout = null;
+        let redHerringLogs = JSON.parse(localStorage.getItem('cte_red_herring_logs')) || [];
+        let cloudSyncConfig = JSON.parse(localStorage.getItem('cte_cloud_sync_config')) || {
+            url: 'https://cte-escape-room-default-rtdb.firebaseio.com',
+            room: 'CTE-CYBER-2026'
+        };
+        let cloudPollInterval = null;
+        let lastSyncedHash = '';
+
+        /* ==========================================================================
+           AUDIO & NOTIFICATION HELPERS
+           ========================================================================== */
+        function playTone(type = 'click') {
+            if (!soundEnabled) return;
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                const ctx = new AudioCtx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+
+                const now = ctx.currentTime;
+                if (type === 'click') {
+                    osc.frequency.setValueAtTime(620, now);
+                    gain.gain.setValueAtTime(0.08, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+                    osc.start(now);
+                    osc.stop(now + 0.09);
+                } else if (type === 'escape') {
+                    osc.frequency.setValueAtTime(523.25, now);
+                    osc.frequency.setValueAtTime(659.25, now + 0.12);
+                    osc.frequency.setValueAtTime(783.99, now + 0.24);
+                    gain.gain.setValueAtTime(0.14, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+                    osc.start(now);
+                    osc.stop(now + 0.55);
+                } else if (type === 'warning' || type === 'alarm') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(440, now);
+                    osc.frequency.setValueAtTime(580, now + 0.15);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+                    osc.start(now);
+                    osc.stop(now + 0.45);
+                }
+            } catch (e) {
+                // Ignore audio context autoplay blocks
+            }
+        }
+
+        function getClueLabelText(clueIndex) {
+            const missionNum = Math.floor(clueIndex / 3) + 1;
+            const clueNum = (clueIndex % 3) + 1;
+            const mTitles = [
+                'Mission 1 (Perimeter & Utility)',
+                'Mission 2 (Operational & Data)',
+                'Mission 3 (Surveillance & Forensics)'
+            ];
+            return `${mTitles[missionNum - 1]} — Clue ${clueNum}`;
+        }
+
+        function showAlertToast(badgeText, titleText, subText, style = 'progress') {
+            const banner = document.getElementById('alert-toast-banner');
+            const iconBox = document.getElementById('alert-toast-icon-box');
+            const icon = document.getElementById('alert-toast-icon');
+            const badge = document.getElementById('alert-toast-badge');
+            const title = document.getElementById('alert-toast-title');
+            const sub = document.getElementById('alert-toast-sub');
+            if (!banner) return;
+
+            badge.textContent = badgeText;
+            title.textContent = titleText;
+            sub.textContent = subText;
+
+            if (style === 'escape') {
+                banner.className = 'fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-2xl bg-emerald-950 border-2 border-emerald-400 shadow-2xl rounded-2xl px-5 py-3.5 transition-all';
+                iconBox.className = 'bg-emerald-500/20 text-emerald-300 p-2.5 rounded-xl border border-emerald-400/40 shrink-0';
+                icon.className = 'fa-solid fa-trophy text-xl';
+                badge.className = 'text-[10px] font-extrabold uppercase tracking-widest text-emerald-400';
+            } else if (style === 'timer') {
+                banner.className = 'fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-2xl bg-amber-950 border-2 border-amber-400 shadow-2xl rounded-2xl px-5 py-3.5 transition-all';
+                iconBox.className = 'bg-amber-500/20 text-amber-300 p-2.5 rounded-xl border border-amber-400/40 shrink-0';
+                icon.className = 'fa-solid fa-clock text-xl';
+                badge.className = 'text-[10px] font-extrabold uppercase tracking-widest text-amber-400';
+            } else {
+                banner.className = 'fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-2xl bg-slate-900 border-2 border-cyan-400 shadow-2xl rounded-2xl px-5 py-3.5 transition-all';
+                iconBox.className = 'bg-cyan-500/20 text-cyan-300 p-2.5 rounded-xl border border-cyan-400/40 shrink-0';
+                icon.className = 'fa-solid fa-circle-check text-xl';
+                badge.className = 'text-[10px] font-extrabold uppercase tracking-widest text-cyan-400';
+            }
+
+            banner.classList.remove('hidden');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                banner.classList.add('hidden');
+            }, 6000);
+        }
+
+        function dismissAlertToast() {
+            clearTimeout(toastTimeout);
+            const banner = document.getElementById('alert-toast-banner');
+            if (banner) banner.classList.add('hidden');
+        }
+
+        /* ==========================================================================
+           COUNTDOWN TIMER ENGINE (WITH 15-MINUTE INTERVAL ALERTS)
+           ========================================================================== */
+        function formatTime(totalSecs) {
+            const mins = Math.floor(Math.max(0, totalSecs) / 60);
+            const secs = Math.max(0, totalSecs) % 60;
+            return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        function updateTimerDisplay() {
+            const display = document.getElementById('timer-display');
+            if (!display) return;
+            display.textContent = formatTime(remainingSeconds);
+
+            if (remainingSeconds <= 300 && remainingSeconds > 0) {
+                display.className = 'font-mono text-2xl md:text-3xl font-black text-amber-400 tracking-wider px-2 animate-pulse';
+            } else if (remainingSeconds === 0) {
+                display.className = 'font-mono text-2xl md:text-3xl font-black text-rose-500 tracking-wider px-2';
+            } else {
+                display.className = 'font-mono text-2xl md:text-3xl font-black text-cyan-400 tracking-wider px-2';
+            }
+        }
+
+        function startTimer() {
+            if (isRunning) return;
+            isRunning = true;
+            document.getElementById('btn-start').classList.add('hidden');
+            document.getElementById('btn-pause').classList.remove('hidden');
+            playTone('click');
+
+            timerInterval = setInterval(() => {
+                if (remainingSeconds > 0) {
+                    remainingSeconds--;
+                    elapsedActiveSeconds++;
+                    updateTimerDisplay();
+
+                    // 15-Minute Elapsed Interval Checkpoints
+                    const currentMilestone = Math.floor(elapsedActiveSeconds / 900);
+                    if (currentMilestone > lastIntervalMilestone) {
+                        lastIntervalMilestone = currentMilestone;
+                        const minsElapsed = currentMilestone * 15;
+                        playTone('warning');
+                        showAlertToast(
+                            `${minsElapsed}-MINUTE CHECKPOINT`,
+                            `${minsElapsed} minutes elapsed — ${formatTime(remainingSeconds)} remaining!`,
+                            'Verify your current zone audit and prepare for your next checkpoint.',
+                            'timer'
+                        );
+                    }
+
+                    // 5-Minute Final Warning
+                    if (remainingSeconds === 300 && !fiveMinWarned) {
+                        fiveMinWarned = true;
+                        playTone('warning');
+                        showAlertToast(
+                            '5-MINUTE FINAL WARNING',
+                            'Only 05:00 remaining in the escape room!',
+                            'All squads wrap up field audits and submit final mitigations.',
+                            'timer'
+                        );
+                    }
+                } else {
+                    pauseTimer();
+                    playTone('alarm');
+                    showAlertToast(
+                        'TIME EXPIRED',
+                        '00:00 — Simulation clock has ended!',
+                        'All squads return to the classroom debrief zone immediately.',
+                        'timer'
+                    );
+                }
+            }, 1000);
+        }
+
+        function pauseTimer() {
+            isRunning = false;
+            clearInterval(timerInterval);
+            const btnStart = document.getElementById('btn-start');
+            const btnPause = document.getElementById('btn-pause');
+            if (btnStart) btnStart.classList.remove('hidden');
+            if (btnPause) btnPause.classList.add('hidden');
+        }
+
+        function resetTimer() {
+            pauseTimer();
+            remainingSeconds = defaultDurationSeconds;
+            elapsedActiveSeconds = 0;
+            lastIntervalMilestone = 0;
+            fiveMinWarned = false;
+            updateTimerDisplay();
+        }
+
+        /* ==========================================================================
+           CLOUD SYNC ENGINE (Firebase Realtime DB / REST JSON Sync)
+           ========================================================================== */
+        function getResolvedCloudEndpoint() {
+            const rawUrl = (cloudSyncConfig.url || '').trim().replace(/\/+$/, '');
+            if (!rawUrl) return '';
+            const roomSlug = (cloudSyncConfig.room || 'CTE-CYBER-2026').trim().replace(/[^a-zA-Z0-9_-]/g, '_');
+            if (rawUrl.endsWith('.json')) return rawUrl;
+            return `${rawUrl}/escape_rooms/${roomSlug}.json`;
+        }
+
+        function updateCloudStatusUI(state, detailText = '') {
+            const dot = document.getElementById('cloud-status-dot');
+            const label = document.getElementById('cloud-status-label');
+            const modalStatus = document.getElementById('cloud-modal-status');
+            if (!dot || !label) return;
+
+            dot.className = 'w-2 h-2 rounded-full';
+            if (state === 'connected') {
+                dot.classList.add('bg-emerald-400', 'animate-pulse');
+                label.textContent = `Synced (${cloudSyncConfig.room})`;
+                label.className = 'hidden md:inline text-emerald-400';
+                if (modalStatus) {
+                    modalStatus.textContent = detailText || `Live • ${cloudSyncConfig.room}`;
+                    modalStatus.className = 'w-full bg-slate-950 border border-emerald-500/40 rounded-xl px-3.5 py-2 text-xs font-mono font-bold text-emerald-400 truncate';
+                }
+            } else if (state === 'error') {
+                dot.classList.add('bg-rose-500');
+                label.textContent = 'Sync Error';
+                label.className = 'hidden md:inline text-rose-400';
+                if (modalStatus) {
+                    modalStatus.textContent = detailText || 'Connection Failed';
+                    modalStatus.className = 'w-full bg-slate-950 border border-rose-500/40 rounded-xl px-3.5 py-2 text-xs font-mono font-bold text-rose-400 truncate';
+                }
+            } else {
+                dot.classList.add('bg-slate-500');
+                label.textContent = 'Local Only';
+                label.className = 'hidden md:inline text-slate-400';
+                if (modalStatus) {
+                    modalStatus.textContent = 'Disconnected (Local)';
+                    modalStatus.className = 'w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs font-mono font-bold text-slate-400 truncate';
+                }
+            }
+        }
+
+        async function pushCloudState() {
+            const endpoint = getResolvedCloudEndpoint();
+            if (!endpoint) return;
+            const payload = {
+                teams,
+                redHerringLogs,
+                updatedAt: Date.now()
+            };
+            const snapshot = JSON.stringify({ teams, redHerringLogs });
+            lastSyncedHash = snapshot;
+            try {
+                const res = await fetch(endpoint, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                updateCloudStatusUI('connected');
+            } catch (err) {
+                console.warn('Cloud push error:', err);
+                updateCloudStatusUI('error', 'Push Failed — Check DB Rules/URL');
+            }
+        }
+
+        async function pullCloudState() {
+            const endpoint = getResolvedCloudEndpoint();
+            if (!endpoint) return;
+            try {
+                const res = await fetch(endpoint, { cache: 'no-store' });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+                updateCloudStatusUI('connected');
+                if (!data || !Array.isArray(data.teams)) return;
+
+                const incomingHash = JSON.stringify({
+                    teams: data.teams,
+                    redHerringLogs: data.redHerringLogs || []
+                });
+                if (incomingHash !== lastSyncedHash) {
+                    data.teams.forEach((remoteTeam) => {
+                        const localTeam = teams.find(t => t.id === remoteTeam.id);
+                        if (localTeam && Array.isArray(remoteTeam.clues)) {
+                            remoteTeam.clues.forEach((val, cIdx) => {
+                                if (val === 2 && localTeam.clues[cIdx] !== 2) {
+                                    const solvedTotal = remoteTeam.clues.filter(c => c === 2).length;
+                                    playTone(solvedTotal === 9 ? 'escape' : 'click');
+                                    showAlertToast(
+                                        'CLOUD SYNC UPDATE',
+                                        `${remoteTeam.name} solved Clue ${(cIdx % 3) + 1} (${getClueLabelText(cIdx)})!`,
+                                        `Synced Progress: ${solvedTotal} / 9 Mitigations Verified`,
+                                        solvedTotal === 9 ? 'escape' : 'progress'
+                                    );
+                                }
+                            });
+                        }
+                    });
+
+                    teams = data.teams;
+                    redHerringLogs = Array.isArray(data.redHerringLogs) ? data.redHerringLogs : [];
+                    lastSyncedHash = incomingHash;
+                    localStorage.setItem('cte_escape_teams', JSON.stringify(teams));
+                    localStorage.setItem('cte_red_herring_logs', JSON.stringify(redHerringLogs));
+                    renderTeams();
+
+                    const drawer = document.getElementById('clue-drawer');
+                    if (drawer && !drawer.classList.contains('translate-x-full')) {
+                        const rhTab = document.getElementById('tab-m4');
+                        if (rhTab && rhTab.classList.contains('bg-slate-800')) {
+                            selectDrawerTab(3);
+                        }
+                    }
+                }
+            } catch (err) {
+                console.warn('Cloud pull error:', err);
+                updateCloudStatusUI('error', 'Pull Failed — Check DB URL');
+            }
+        }
+
+        function startCloudPolling() {
+            clearInterval(cloudPollInterval);
+            const endpoint = getResolvedCloudEndpoint();
+            if (!endpoint) {
+                updateCloudStatusUI('disconnected');
+                return;
+            }
+            pullCloudState();
+            cloudPollInterval = setInterval(pullCloudState, 2500);
+        }
+
+        function openCloudSyncModal() {
+            document.getElementById('cloud-url-input').value = cloudSyncConfig.url || '';
+            document.getElementById('cloud-room-input').value = cloudSyncConfig.room || 'CTE-CYBER-2026';
+            document.getElementById('cloud-sync-modal').classList.remove('hidden');
+        }
+
+        function closeCloudSyncModal() {
+            document.getElementById('cloud-sync-modal').classList.add('hidden');
+        }
+
+        function saveCloudSyncSettings() {
+            cloudSyncConfig.url = document.getElementById('cloud-url-input').value.trim();
+            cloudSyncConfig.room = document.getElementById('cloud-room-input').value.trim().toUpperCase() || 'CTE-CYBER-2026';
+            localStorage.setItem('cte_cloud_sync_config', JSON.stringify(cloudSyncConfig));
+            startCloudPolling();
+            playTone('click');
+            if (cloudSyncConfig.url) {
+                showAlertToast(
+                    'CLOUD SYNC CONNECTED',
+                    `Connected to Room "${cloudSyncConfig.room}"`,
+                    'All clue updates and staff logs now sync across devices.',
+                    'progress'
+                );
+            }
+            closeCloudSyncModal();
+        }
+
+        function forceCloudPush() {
+            cloudSyncConfig.url = document.getElementById('cloud-url-input').value.trim();
+            cloudSyncConfig.room = document.getElementById('cloud-room-input').value.trim().toUpperCase() || 'CTE-CYBER-2026';
+            localStorage.setItem('cte_cloud_sync_config', JSON.stringify(cloudSyncConfig));
+            pushCloudState();
+            startCloudPolling();
+            playTone('click');
+        }
+
+        function disconnectCloudSync() {
+            cloudSyncConfig.url = '';
+            localStorage.setItem('cte_cloud_sync_config', JSON.stringify(cloudSyncConfig));
+            clearInterval(cloudPollInterval);
+            updateCloudStatusUI('disconnected');
+            document.getElementById('cloud-url-input').value = '';
+            playTone('click');
+        }
+
+        function setTimerPreset(mins) {
+            pauseTimer();
+            defaultDurationSeconds = mins * 60;
+            remainingSeconds = defaultDurationSeconds;
+            elapsedActiveSeconds = 0;
+            lastIntervalMilestone = 0;
+            fiveMinWarned = false;
+            const customInput = document.getElementById('custom-mins-input');
+            if (customInput) customInput.value = mins;
+            updateTimerDisplay();
+            playTone('click');
+        }
+
+        function applyCustomMinutes() {
+            const input = document.getElementById('custom-mins-input');
+            const mins = parseInt(input.value, 10);
+            if (!isNaN(mins) && mins >= 1 && mins <= 180) {
+                setTimerPreset(mins);
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const icon = document.getElementById('sound-icon');
+            const btn = document.getElementById('btn-sound');
+            if (soundEnabled) {
+                icon.className = 'fa-solid fa-volume-high text-sm';
+                btn.classList.replace('text-slate-500', 'text-cyan-400');
+                playTone('click');
+            } else {
+                icon.className = 'fa-solid fa-volume-xmark text-sm';
+                btn.classList.replace('text-cyan-400', 'text-slate-500');
+            }
+        }
+
+        /* ==========================================================================
+           TEAM PROGRESS & CLUE TOGGLE LOGIC
+           ========================================================================== */
+        function saveState() {
+            localStorage.setItem('cte_escape_teams', JSON.stringify(teams));
+            pushCloudState();
+        }
+
+        function syncTeamSelector() {
+            const select = document.getElementById('team-view-select');
+            if (!select) return;
+            const currentVal = focusedTeamId;
+            select.innerHTML = `<option value="all">All Squads (Overview)</option>` +
+                teams.map(t => `<option value="${t.id}">${t.name} (Student Terminal)</option>`).join('');
+
+            if (currentVal !== 'all' && !teams.some(t => t.id === currentVal)) {
+                focusedTeamId = 'all';
+                localStorage.setItem('cte_focused_team_id', 'all');
+            }
+            select.value = focusedTeamId;
+        }
+
+        function setFocusedTeam(teamId) {
+            focusedTeamId = teamId;
+            localStorage.setItem('cte_focused_team_id', teamId);
+            renderTeams();
+            playTone('click');
+        }
+
+        function cycleClueStatus(teamIndex, clueIndex) {
+            const team = teams[teamIndex];
+            const prevSolved = team.clues.filter(c => c === 2).length;
+
+            team.clues[clueIndex] = (team.clues[clueIndex] + 1) % 3;
+
+            const newState = team.clues[clueIndex];
+            const newSolved = team.clues.filter(c => c === 2).length;
+            const clueDesc = getClueLabelText(clueIndex);
+
+            if (newSolved === 9 && prevSolved < 9) {
+                const now = new Date();
+                const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                team.escapedAt = `${timeStr} (${formatTime(remainingSeconds)} left)`;
+                playTone('escape');
+                showAlertToast(
+                    'FACILITY ESCAPED — 9 / 9 VERIFIED!',
+                    `${team.name} solved Clue ${(clueIndex % 3) + 1} and completed the entire escape room!`,
+                    `Completed at ${team.escapedAt}`,
+                    'escape'
+                );
+            } else {
+                if (newSolved < 9) {
+                    team.escapedAt = null;
+                }
+                playTone('click');
+
+                if (newState === 2) {
+                    showAlertToast(
+                        'CLUE MITIGATION VERIFIED',
+                        `${team.name} solved Clue ${(clueIndex % 3) + 1} (${clueDesc})!`,
+                        `Squad Progress: ${newSolved} / 9 Mitigations Verified`,
+                        'progress'
+                    );
+                } else if (newState === 1) {
+                    showAlertToast(
+                        'FIELD AUDIT IN PROGRESS',
+                        `${team.name} is now auditing Clue ${(clueIndex % 3) + 1} (${clueDesc}).`,
+                        `Squad Progress: ${newSolved} / 9 Mitigations Verified`,
+                        'progress'
+                    );
+                }
+            }
+
+            saveState();
+            renderTeams();
+        }
+
+        function getClueButtonHTML(teamIndex, clueIndex, state, label) {
+            if (state === 0) {
+                return `
+                    <button onclick="cycleClueStatus(${teamIndex}, ${clueIndex})"
+                        class="flex-1 py-2.5 px-2 bg-slate-950 hover:bg-slate-800 border-2 border-slate-700/90 text-slate-400 rounded-xl flex flex-col items-center justify-center gap-1 transition active:scale-95 cursor-pointer"
+                        title="Pending — Tap to mark Auditing">
+                        <i class="fa-solid fa-lock text-xs"></i>
+                        <span class="font-mono text-xs font-extrabold">${label}</span>
+                    </button>
+                `;
+            } else if (state === 1) {
+                return `
+                    <button onclick="cycleClueStatus(${teamIndex}, ${clueIndex})"
+                        class="flex-1 py-2.5 px-2 bg-amber-500/20 hover:bg-amber-500/30 border-2 border-amber-400 text-amber-300 shadow-[0_0_12px_rgba(251,191,36,0.25)] rounded-xl flex flex-col items-center justify-center gap-1 transition active:scale-95 cursor-pointer"
+                        title="Auditing — Tap to mark Mitigated">
+                        <i class="fa-solid fa-magnifying-glass text-xs animate-pulse"></i>
+                        <span class="font-mono text-xs font-extrabold">${label}</span>
+                    </button>
+                `;
+            } else {
+                return `
+                    <button onclick="cycleClueStatus(${teamIndex}, ${clueIndex})"
+                        class="flex-1 py-2.5 px-2 bg-emerald-500/25 hover:bg-emerald-500/35 border-2 border-emerald-400 text-emerald-300 shadow-[0_0_14px_rgba(16,185,129,0.3)] rounded-xl flex flex-col items-center justify-center gap-1 transition active:scale-95 cursor-pointer"
+                        title="Mitigated — Tap to reset to Pending">
+                        <i class="fa-solid fa-circle-check text-xs text-emerald-400"></i>
+                        <span class="font-mono text-xs font-extrabold text-white">${label}</span>
+                    </button>
+                `;
+            }
+        }
+
+        function renderTeams() {
+            syncTeamSelector();
+            const container = document.getElementById('teams-container');
+            if (!container) return;
+            container.innerHTML = '';
+
+            const visibleTeams = focusedTeamId === 'all'
+                ? teams.map((t, idx) => ({ team: t, tIdx: idx }))
+                : teams.map((t, idx) => ({ team: t, tIdx: idx })).filter(item => item.team.id === focusedTeamId);
+
+            visibleTeams.forEach(({ team, tIdx }) => {
+                const verifiedCount = team.clues.filter(c => c === 2).length;
+                const progressPct = Math.round((verifiedCount / 9) * 100);
+                const isEscaped = verifiedCount === 9;
+                const isSingleView = focusedTeamId !== 'all';
+
+                const cardBorder = isEscaped
+                    ? 'bg-emerald-950/35 border-emerald-400 shadow-[0_0_25px_rgba(16,185,129,0.25)]'
+                    : 'bg-slate-900/80 border-slate-800 hover:border-slate-700';
+
+                let statusBadgeHTML = '';
+                if (verifiedCount === 0) {
+                    statusBadgeHTML = `
+                        <div class="w-full py-2 px-3 rounded-xl bg-red-950/70 border border-red-500/50 text-red-400 text-center">
+                            <div class="text-xs md:text-sm font-black tracking-wider flex items-center justify-center gap-1.5">
+                                <i class="fa-solid fa-lock"></i> LOCKED IN
+                            </div>
+                        </div>
+                    `;
+                } else if (verifiedCount < 9) {
+                    statusBadgeHTML = `
+                        <div class="w-full py-2 px-3 rounded-xl bg-amber-950/60 border border-amber-500/50 text-amber-300 text-center">
+                            <div class="text-xs md:text-sm font-black tracking-wider flex items-center justify-center gap-1.5">
+                                <i class="fa-solid fa-shield-halved"></i> AUDITING FACILITY
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    statusBadgeHTML = `
+                        <div class="w-full py-1.5 px-3 rounded-xl bg-emerald-500 text-slate-950 text-center shadow-lg">
+                            <div class="text-xs md:text-sm font-black tracking-tight flex items-center justify-center gap-1">
+                                <i class="fa-solid fa-trophy"></i> ESCAPED!
+                            </div>
+                            <div class="text-[10px] font-mono font-extrabold text-emerald-950">
+                                ${team.escapedAt || 'FACILITY SECURED'}
+                            </div>
+                        </div>
+                    `;
+                }
+
+                const studentMissionDetailHTML = isSingleView ? `
+                    <div class="col-span-1 lg:col-span-12 grid grid-cols-1 md:grid-cols-3 gap-3 pt-3 mt-1 border-t border-slate-800">
+                        ${CLUE_REFERENCE_DATA.map((m, mIdx) => {
+                            const mSolved = [0, 1, 2].filter(c => team.clues[mIdx * 3 + c] === 2).length;
+                            return `
+                                <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 flex flex-col justify-between gap-2">
+                                    <div>
+                                        <div class="flex items-center justify-between gap-2 mb-1">
+                                            <span class="text-xs font-black text-cyan-400 uppercase tracking-wider">Mission ${mIdx + 1}</span>
+                                            <span class="text-xs font-mono font-bold ${mSolved === 3 ? 'text-emerald-400' : 'text-slate-400'}">${mSolved}/3 Solved</span>
+                                        </div>
+                                        <div class="text-sm font-extrabold text-white mb-1">${m.missionTitle.split('(')[0].trim()}</div>
+                                        <div class="text-[11px] text-slate-400 mb-2"><i class="fa-solid fa-wrench text-cyan-500 mr-1"></i>${m.cteFocus}</div>
+                                        <div class="space-y-1.5">
+                                            ${m.clues.map((c, cIdx) => {
+                                                const state = team.clues[mIdx * 3 + cIdx];
+                                                const badgeColor = state === 2 ? 'text-emerald-400' : (state === 1 ? 'text-amber-400' : 'text-slate-400');
+                                                const iconClass = state === 2 ? 'fa-circle-check' : (state === 1 ? 'fa-magnifying-glass' : 'fa-lock');
+                                                return `
+                                                    <div onclick="cycleClueStatus(${tIdx}, ${mIdx * 3 + cIdx})" class="p-2 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-slate-800 flex items-start gap-2 cursor-pointer transition">
+                                                        <i class="fa-solid ${iconClass} ${badgeColor} text-xs mt-0.5"></i>
+                                                        <div class="min-w-0 flex-1">
+                                                            <div class="text-xs font-bold text-slate-200">Clue ${cIdx + 1}: ${c.title}</div>
+                                                            <div class="text-[11px] text-slate-400 leading-snug mt-0.5">${c.prompt}</div>
+                                                        </div>
+                                                    </div>
+                                                `;
+                                            }).join('')}
+                                        </div>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                ` : '';
+
+                const rowHTML = `
+                    <div class="rounded-2xl border-2 ${cardBorder} px-4 py-2.5 transition-all duration-300 grid grid-cols-1 lg:grid-cols-12 items-center gap-3">
+                        <div class="lg:col-span-3 flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2">
+                                    <h2 class="text-base md:text-lg font-black text-white truncate">${team.name}</h2>
+                                    <button onclick="openEditModal('${team.id}')" class="text-slate-500 hover:text-cyan-400 p-1 rounded-lg transition cursor-pointer" title="Edit Squad Name/Shops">
+                                        <i class="fa-solid fa-pen-to-square text-xs"></i>
+                                    </button>
+                                </div>
+                                <p class="text-xs text-slate-400 truncate" title="${team.shops}">${team.shops}</p>
+                            </div>
+                        </div>
+
+                        <div class="lg:col-span-2 bg-slate-950/60 p-1.5 rounded-xl border border-slate-800/90">
+                            <div class="lg:hidden text-[10px] font-bold uppercase text-cyan-400 mb-1">M1: Perimeter & Utility</div>
+                            <div class="flex gap-1.5">
+                                ${getClueButtonHTML(tIdx, 0, team.clues[0], 'C1')}
+                                ${getClueButtonHTML(tIdx, 1, team.clues[1], 'C2')}
+                                ${getClueButtonHTML(tIdx, 2, team.clues[2], 'C3')}
+                            </div>
+                        </div>
+
+                        <div class="lg:col-span-2 bg-slate-950/60 p-1.5 rounded-xl border border-slate-800/90">
+                            <div class="lg:hidden text-[10px] font-bold uppercase text-purple-400 mb-1">M2: Operational & Data</div>
+                            <div class="flex gap-1.5">
+                                ${getClueButtonHTML(tIdx, 3, team.clues[3], 'C1')}
+                                ${getClueButtonHTML(tIdx, 4, team.clues[4], 'C2')}
+                                ${getClueButtonHTML(tIdx, 5, team.clues[5], 'C3')}
+                            </div>
+                        </div>
+
+                        <div class="lg:col-span-2 bg-slate-950/60 p-1.5 rounded-xl border border-slate-800/90">
+                            <div class="lg:hidden text-[10px] font-bold uppercase text-amber-400 mb-1">M3: Surveillance & Forensics</div>
+                            <div class="flex gap-1.5">
+                                ${getClueButtonHTML(tIdx, 6, team.clues[6], 'C1')}
+                                ${getClueButtonHTML(tIdx, 7, team.clues[7], 'C2')}
+                                ${getClueButtonHTML(tIdx, 8, team.clues[8], 'C3')}
+                            </div>
+                        </div>
+
+                        <div class="lg:col-span-1 flex flex-col items-center justify-center">
+                            <div class="font-mono text-base md:text-lg font-black ${isEscaped ? 'text-emerald-400' : 'text-white'}">
+                                ${verifiedCount} <span class="text-slate-500 text-xs">/ 9</span>
+                            </div>
+                            <div class="w-full max-w-[90px] h-2 bg-slate-800 rounded-full overflow-hidden mt-1">
+                                <div class="h-full ${isEscaped ? 'bg-emerald-400' : 'bg-cyan-400'} transition-all duration-300" style="width: ${progressPct}%"></div>
+                            </div>
+                        </div>
+
+                        <div class="lg:col-span-2 flex items-center justify-center">
+                            ${statusBadgeHTML}
+                        </div>
+
+                        ${studentMissionDetailHTML}
+                    </div>
+                `;
+                container.insertAdjacentHTML('beforeend', rowHTML);
+            });
+        }
+
+        /* ==========================================================================
+           FACILITATOR DRAWER, SPOT AUDIT, AND TEAM MANAGEMENT
+           ========================================================================== */
+        function toggleClueDrawer() {
+            const drawer = document.getElementById('clue-drawer');
+            const backdrop = document.getElementById('clue-drawer-backdrop');
+            const isClosed = drawer.classList.contains('translate-x-full');
+
+            if (isClosed) {
+                drawer.classList.remove('translate-x-full');
+                backdrop.classList.remove('hidden');
+                selectDrawerTab(0);
+            } else {
+                drawer.classList.add('translate-x-full');
+                backdrop.classList.add('hidden');
+            }
+        }
+
+        function selectDrawerTab(missionIdx) {
+            [0, 1, 2, 3].forEach(idx => {
+                const tab = document.getElementById(`tab-m${idx + 1}`);
+                if (!tab) return;
+                if (idx === missionIdx) {
+                    const activeColor = idx === 3 ? 'text-rose-400' : 'text-cyan-400';
+                    tab.className = `px-4 py-2 text-xs font-extrabold rounded-t-xl border-t border-x border-slate-700 bg-slate-800 ${activeColor} cursor-pointer ${idx === 3 ? 'ml-auto' : ''}`;
+                } else {
+                    const inactiveColor = idx === 3 ? 'text-rose-400/70 hover:text-rose-300 ml-auto' : 'text-slate-400 hover:text-slate-200';
+                    tab.className = `px-4 py-2 text-xs font-extrabold rounded-t-xl border-t border-x border-transparent ${inactiveColor} cursor-pointer`;
+                }
+            });
+
+            const content = document.getElementById('drawer-content');
+
+            if (missionIdx === 3) {
+                content.innerHTML = `
+                    <div class="bg-rose-950/40 border border-rose-500/40 rounded-2xl p-4 space-y-3">
+                        <div class="flex items-center gap-2 text-rose-400 font-black text-sm uppercase tracking-wider">
+                            <i class="fa-solid fa-user-secret"></i> Facilitator-Only Red Herring Penetration Log
+                        </div>
+                        <p class="text-xs text-slate-300 leading-relaxed">
+                            Track how far your covert Red Herring squad penetrates school zones before Maintenance, School Police, the Secretary, or CTE Teachers intercept them. Reveal this log during the final debrief!
+                        </p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                            <input id="rh-zone-input" type="text" placeholder="Zone / Checkpoint (e.g., Auto Bay, Main Office)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-rose-400">
+                            <input id="rh-staff-input" type="text" placeholder="Outcome / Caught By (e.g., Bypassed, Caught by SRO)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-rose-400">
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="logRedHerringEvent('BYPASSED')" class="flex-1 py-2 px-3 bg-amber-600/20 hover:bg-amber-600 text-amber-300 hover:text-white border border-amber-500/50 rounded-xl text-xs font-extrabold cursor-pointer transition">
+                                <i class="fa-solid fa-door-open mr-1"></i> Log Uncaught Bypass
+                            </button>
+                            <button onclick="logRedHerringEvent('CAPTURED')" class="flex-1 py-2 px-3 bg-rose-600 hover:bg-rose-500 text-white rounded-xl text-xs font-extrabold cursor-pointer transition">
+                                <i class="fa-solid fa-handcuffs mr-1"></i> Log Staff Interception!
+                            </button>
+                        </div>
+                    </div>
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Recorded Penetration Timeline (${redHerringLogs.length})</span>
+                            ${redHerringLogs.length > 0 ? `<button onclick="clearRedHerringLogs()" class="text-[11px] text-slate-500 hover:text-rose-400 cursor-pointer">Clear Log</button>` : ''}
+                        </div>
+                        ${redHerringLogs.length === 0 ? `
+                            <div class="text-xs text-slate-500 italic bg-slate-950/60 border border-slate-800 rounded-xl p-4 text-center">
+                                No Red Herring checkpoints logged yet. Record each zone they reach or the exact moment staff catch them!
+                            </div>
+                        ` : redHerringLogs.map((entry) => `
+                            <div class="p-3 rounded-xl border ${entry.type === 'CAPTURED' ? 'bg-rose-950/40 border-rose-500/50' : 'bg-slate-950 border-slate-800'} flex items-center justify-between gap-3">
+                                <div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="px-2 py-0.5 text-[10px] font-mono font-extrabold rounded ${entry.type === 'CAPTURED' ? 'bg-rose-500 text-white' : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'}">${entry.type}</span>
+                                        <span class="text-xs font-extrabold text-white">${entry.zone}</span>
+                                    </div>
+                                    <div class="text-xs text-slate-300 mt-1">${entry.note}</div>
+                                </div>
+                                <div class="text-right shrink-0">
+                                    <div class="font-mono text-xs font-bold text-cyan-400">${entry.clockLeft} left</div>
+                                    <div class="font-mono text-[10px] text-slate-500">${entry.timestamp}</div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+                return;
+            }
+
+            const mission = CLUE_REFERENCE_DATA[missionIdx];
+            content.innerHTML = `
+                <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5">
+                    <div class="text-sm font-black text-white">${mission.missionTitle}</div>
+                    <div class="text-xs text-cyan-400 font-semibold mt-0.5">
+                        <i class="fa-solid fa-wrench mr-1"></i> CTE Focus: ${mission.cteFocus}
+                    </div>
+                </div>
+                ${mission.clues.map(c => `
+                    <div class="bg-slate-800/60 border border-slate-700 rounded-2xl p-4 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="px-2.5 py-0.5 text-xs font-mono font-extrabold bg-cyan-500/20 text-cyan-300 rounded-lg border border-cyan-500/30">${c.code}</span>
+                            <span class="text-sm font-extrabold text-white">${c.title}</span>
+                        </div>
+                        <div class="text-xs text-slate-300 bg-slate-950/70 p-3 rounded-xl border border-slate-800">
+                            <strong class="text-amber-400 uppercase tracking-wider block mb-1">Field Scenario:</strong>
+                            ${c.prompt}
+                        </div>
+                        <div class="text-xs text-emerald-200 bg-emerald-950/40 p-3 rounded-xl border border-emerald-800/50">
+                            <strong class="text-emerald-400 uppercase tracking-wider block mb-1">Expected Layered Mitigation:</strong>
+                            ${c.mitigation}
+                        </div>
+                    </div>
+                `).join('')}
+            `;
+        }
+
+        function logRedHerringEvent(type) {
+            const zoneInput = document.getElementById('rh-zone-input');
+            const staffInput = document.getElementById('rh-staff-input');
+            const zone = zoneInput.value.trim() || 'Unspecified CTE Zone';
+            const note = staffInput.value.trim() || (type === 'CAPTURED' ? 'Intercepted by school staff checkpoint' : 'Passed zone undetected');
+            const now = new Date();
+            const timestamp = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+            redHerringLogs.unshift({
+                type,
+                zone,
+                note,
+                clockLeft: formatTime(remainingSeconds),
+                timestamp
+            });
+            localStorage.setItem('cte_red_herring_logs', JSON.stringify(redHerringLogs));
+            pushCloudState();
+            playTone(type === 'CAPTURED' ? 'alarm' : 'click');
+            selectDrawerTab(3);
+        }
+
+        function clearRedHerringLogs() {
+            redHerringLogs = [];
+            localStorage.setItem('cte_red_herring_logs', JSON.stringify(redHerringLogs));
+            pushCloudState();
+            selectDrawerTab(3);
+        }
+
+        function triggerSpotAudit() {
+            const banner = document.getElementById('spot-audit-banner');
+            const textEl = document.getElementById('spot-audit-text');
+            const timerEl = document.getElementById('spot-audit-timer');
+
+            const targetTeam = teams[Math.floor(Math.random() * teams.length)];
+            const randomScenario = SPOT_AUDIT_SCENARIOS[Math.floor(Math.random() * SPOT_AUDIT_SCENARIOS.length)];
+            textEl.textContent = `[${targetTeam.name.toUpperCase()}] ${randomScenario}`;
+            banner.classList.remove('hidden');
+            playTone('warning');
+
+            clearInterval(spotAuditInterval);
+            let auditSeconds = 60;
+            timerEl.textContent = '01:00';
+
+            spotAuditInterval = setInterval(() => {
+                auditSeconds--;
+                if (auditSeconds >= 0) {
+                    timerEl.textContent = formatTime(auditSeconds);
+                } else {
+                    clearInterval(spotAuditInterval);
+                    playTone('alarm');
+                }
+            }, 1000);
+        }
+
+        function dismissSpotAudit() {
+            clearInterval(spotAuditInterval);
+            document.getElementById('spot-audit-banner').classList.add('hidden');
+        }
+
+        function addNewTeam() {
+            const nextNum = teams.length + 1;
+            const greekNames = ['Epsilon', 'Zeta', 'Eta', 'Theta'];
+            const suffix = greekNames[(nextNum - 5) % greekNames.length] || `Squad ${nextNum}`;
+            teams.push({
+                id: `team-${Date.now()}`,
+                name: `Team ${suffix}`,
+                shops: 'Custom CTE Interdisciplinary Squad',
+                clues: [0, 0, 0, 0, 0, 0, 0, 0, 0],
+                escapedAt: null
+            });
+            saveState();
+            renderTeams();
+            playTone('click');
+        }
+
+        function openEditModal(teamId) {
+            const team = teams.find(t => t.id === teamId);
+            if (!team) return;
+            editingTeamId = teamId;
+            document.getElementById('edit-team-name').value = team.name;
+            document.getElementById('edit-team-shops').value = team.shops;
+            document.getElementById('btn-delete-team').style.display = teams.length > 1 ? 'inline-block' : 'none';
+            document.getElementById('edit-modal').classList.remove('hidden');
+        }
+
+        function closeEditModal() {
+            editingTeamId = null;
+            document.getElementById('edit-modal').classList.add('hidden');
+        }
+
+        function saveTeamEdit() {
+            const team = teams.find(t => t.id === editingTeamId);
+            if (team) {
+                const newName = document.getElementById('edit-team-name').value.trim();
+                const newShops = document.getElementById('edit-team-shops').value.trim();
+                if (newName) team.name = newName;
+                if (newShops) team.shops = newShops;
+                saveState();
+                renderTeams();
+            }
+            closeEditModal();
+        }
+
+        function deleteCurrentEditTeam() {
+            if (teams.length <= 1) return;
+            teams = teams.filter(t => t.id !== editingTeamId);
+            saveState();
+            renderTeams();
+            closeEditModal();
+        }
+
+        function openResetModal() {
+            document.getElementById('reset-modal').classList.remove('hidden');
+        }
+
+        function closeResetModal() {
+            document.getElementById('reset-modal').classList.add('hidden');
+        }
+
+        function confirmResetAll() {
+            teams = JSON.parse(JSON.stringify(DEFAULT_TEAMS));
+            redHerringLogs = [];
+            localStorage.setItem('cte_red_herring_logs', JSON.stringify(redHerringLogs));
+            saveState();
+            renderTeams();
+            resetTimer();
+            closeResetModal();
+        }
+
+        // Initialize Dashboard on Load
+        window.onload = function () {
+            updateTimerDisplay();
+            renderTeams();
+            startCloudPolling();
+        };
+    </script>
+</body>
+</html>
